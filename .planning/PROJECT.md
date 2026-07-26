@@ -191,19 +191,18 @@ last-kings-experience/
 
 ### Validated
 
-*(Nenhum ainda — greenfield)*
+**Fase 1 — Estrutura + Fachada + HUD + Animação da Porta:**
+- [x] SETUP-01: Projeto Next.js 15 + React 19 + TypeScript + Tailwind CSS + Framer Motion inicializado
+- [x] SETUP-02: Estrutura de pastas conforme arquitetura definida
+- [x] SCENE-01: Cena de rua (StreetScene) com imagem da fachada da barbearia
+- [x] HUD-01: GameHUD com logo, botão de som e indicador de tela
+- [x] UI-01: Componente PixelButton funcional
+- [x] ANIM-01: Botão "Toque para entrar" com hover pixel art
+- [x] ANIM-02: Animação de entrada (cameraZoom → doorOpen → fade)
+- [x] AUDIO-01: Sistema de áudio com toggle ON/OFF
+*(Validated in Phase 01: fundacao)*
 
 ### Active
-
-**Fase 1 — Estrutura + Fachada + HUD + Animação da Porta:**
-- [ ] SETUP-01: Projeto Next.js 15 + React 19 + TypeScript + Tailwind CSS + Framer Motion inicializado
-- [ ] SETUP-02: Estrutura de pastas conforme arquitetura definida
-- [ ] SCENE-01: Cena de rua (StreetScene) com imagem da fachada da barbearia
-- [ ] HUD-01: GameHUD com logo, botão de som e indicador de tela
-- [ ] UI-01: Componente PixelButton funcional
-- [ ] ANIM-01: Botão "Toque para entrar" com hover pixel art
-- [ ] ANIM-02: Animação de entrada (cameraZoom → doorOpen → fade)
-- [ ] AUDIO-01: Sistema de áudio com toggle ON/OFF
 
 **Fase 2 — Cena Interna + Câmera:**
 - [ ] SCENE-02: InteriorScene com placeholder pixel art (câmera fixa)
@@ -284,4 +283,4 @@ Este documento evolui a cada transição de fase e milestone.
 
 ---
 
-*Last updated: 2026-07-21 após inicialização do projeto*
+*Last updated: 2026-07-26 após conclusão da Fase 01*
