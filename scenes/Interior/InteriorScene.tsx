@@ -2,7 +2,6 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import Image from 'next/image';
 import { fadeVariants } from '@/lib/animations';
 import { PixelButton } from '@/components/PixelButton/PixelButton';
 import { useGameStore } from '@/hooks/useGameStore';
@@ -16,23 +15,13 @@ export const InteriorScene: React.FC = () => {
       initial="initial"
       animate="animate"
       exit="exit"
-      className="relative w-full h-[100dvh] bg-[#0D0D0D] flex flex-col items-center justify-end select-none overflow-hidden"
+      className="relative w-full h-[100dvh] flex flex-col items-center justify-end select-none pointer-events-none"
     >
-      {/* Interior real da barbearia como imagem de fundo */}
-      <Image
-        src="/assets/interior/interior.jpg"
-        alt="Interior da Last Kings Barbearia em pixel art"
-        fill
-        priority
-        className="object-cover pixel-art"
-        sizes="100vw"
-      />
-
-      {/* Overlay escuro sutil para legibilidade dos botões */}
+      {/* Overlay escuro sutil para legibilidade dos botões (agora transparente ao fundo do Pixi) */}
       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent z-10" />
 
-      {/* Painel de ações sobreposto na parte inferior */}
-      <div className="relative z-20 w-full max-w-md px-4 pb-8 flex flex-col items-center gap-3">
+      {/* Painel de ações sobreposto na parte inferior (DOM Layer) */}
+      <div className="relative z-20 w-full max-w-md px-4 pb-8 flex flex-col items-center gap-3 pointer-events-auto">
         <div className="pixel-box w-full p-4 flex flex-col items-center gap-4 bg-[#0D0D0D]/85 backdrop-blur-sm">
           <h1 className="font-pixel text-[12px] md:text-[14px] text-accent tracking-wider uppercase drop-shadow-[2px_2px_0px_#000]">
             BEM-VINDO À LAST KINGS!

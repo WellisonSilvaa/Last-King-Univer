@@ -1,0 +1,11 @@
+export const Z_BACKGROUND = 0;
+export const Z_SKY = 10;
+export const Z_CELESTIAL = 20; // Sun / Moon
+export const Z_CLOUDS = 30;
+export const Z_FAR_SCENERY = 40;
+export const Z_BUILDING = 50; // Fachada
+export const Z_INTERACTIVE = 60; // Door
+export const Z_STREET = 70; // Cars, NPCs
+export const Z_WEATHER = 80; // Rain, Snow
+export const Z_LIGHTING = 90; // Shaders
+export const Z_UI_WORLD = 100; // Floating indicators (optional)
