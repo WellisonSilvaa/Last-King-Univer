@@ -1,48 +1,75 @@
 import { Variants } from 'framer-motion';
 
-// Camera Zoom animation: Façade -> Door zoom
+// Zoom suave da câmera ao clicar em "ENTRAR" (escala relativa à fachada)
 export const cameraZoomVariants: Variants = {
-  initial: {
-    scale: 1.0,
-    transformOrigin: '50% 60%',
+  idle: {
+    scale: 1,
+    transition: { duration: 0 },
   },
   zoom: {
-    scale: 1.85,
+    scale: 1.35,
     transition: {
-      duration: 1.2,
-      ease: [0.4, 0.0, 0.2, 1], // Custom cubic-bezier for smooth retro camera pan
+      duration: 0.9,
+      ease: [0.25, 0.46, 0.45, 0.94],
     },
   },
 };
 
-// Door sliding animations (Left & Right halves)
-export const doorLeftVariants: Variants = {
+// Porta interna ESQUERDA — desliza para fora pela esquerda
+export const doorSlideLeftVariants: Variants = {
   closed: {
     x: '0%',
   },
   open: {
-    x: '-100%',
+    x: '-105%',
     transition: {
-      duration: 0.8,
-      ease: 'easeInOut',
+      duration: 1.3,
+      ease: [0.25, 0.1, 0.25, 1.0], // cubic-bezier: acelera rápido, desacelera suave (porta pesada)
+      delay: 0.35,
     },
   },
 };
 
-export const doorRightVariants: Variants = {
+// Porta interna DIREITA — desliza para fora pela direita
+export const doorSlideRightVariants: Variants = {
   closed: {
     x: '0%',
   },
   open: {
-    x: '100%',
+    x: '105%',
     transition: {
-      duration: 0.8,
-      ease: 'easeInOut',
+      duration: 1.3,
+      ease: [0.25, 0.1, 0.25, 1.0],
+      delay: 0.35,
     },
   },
 };
 
-// Scene Fade In/Out Variants
+// Fade to black após a porta abrir (delay = delay_porta + duracao_deslize + pausa)
+export const fadeToBlackVariants: Variants = {
+  hidden: {
+    opacity: 0,
+  },
+  visible: {
+    opacity: 1,
+    transition: {
+      duration: 0.6,
+      ease: 'easeIn',
+      delay: 1.8, // 0.35 delay + 1.3 deslize + 0.15 pausa após abrir
+    },
+  },
+};
+
+// Fade in da tela inicial ao carregar
+export const fadeInVariants: Variants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { duration: 0.6, ease: 'easeOut' },
+  },
+};
+
+// Scene Fade In/Out Variants (transições de cena)
 export const fadeVariants: Variants = {
   initial: {
     opacity: 0,
@@ -57,19 +84,6 @@ export const fadeVariants: Variants = {
     opacity: 0,
     transition: {
       duration: 0.5,
-    },
-  },
-};
-
-// Dark overlay fade for door transition
-export const fadeDarkVariants: Variants = {
-  hidden: {
-    opacity: 0,
-  },
-  visible: {
-    opacity: 1,
-    transition: {
-      duration: 0.6,
     },
   },
 };
@@ -101,7 +115,7 @@ export const dialogVariants: Variants = {
   },
 };
 
-// Continuous pulse animation for CTA buttons ("TOQUE PARA ENTRAR")
+// Pulse animado do botão CTA ("TOQUE PARA ENTRAR")
 export const buttonPulseVariants: Variants = {
   initial: {
     y: 0,
@@ -115,5 +129,30 @@ export const buttonPulseVariants: Variants = {
       repeat: Infinity,
       ease: 'easeInOut',
     },
+  },
+};
+
+// Legados mantidos por compatibilidade com DoorScene antigo
+export const doorLeftVariants: Variants = {
+  closed: { x: '0%' },
+  open: {
+    x: '-100%',
+    transition: { duration: 0.8, ease: 'easeInOut' },
+  },
+};
+
+export const doorRightVariants: Variants = {
+  closed: { x: '0%' },
+  open: {
+    x: '100%',
+    transition: { duration: 0.8, ease: 'easeInOut' },
+  },
+};
+
+export const fadeDarkVariants: Variants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: { duration: 0.6 },
   },
 };

@@ -15,33 +15,24 @@ class AudioManager {
     return AudioManager.instance;
   }
 
-  // Initialize Web Audio API on user gesture
+  // Inicializa o AudioContext imediatamente no gesto do usuário.
+  // Deve ser chamado diretamente dentro de um event handler (click/touch)
+  // para garantir que o contexto seja criado no mesmo frame do gesto.
   public initOnUserGesture(): void {
     if (this.initialized) return;
-
-    const init = () => {
-      try {
-        const AudioContextClass = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-        if (AudioContextClass) {
-          this.audioCtx = new AudioContextClass();
-          if (this.audioCtx.state === 'suspended') {
-            this.audioCtx.resume();
-          }
+    try {
+      const AudioContextClass =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (AudioContextClass) {
+        this.audioCtx = new AudioContextClass();
+        if (this.audioCtx.state === 'suspended') {
+          this.audioCtx.resume();
         }
-        this.initialized = true;
-      } catch (e) {
-        console.warn('Web Audio API unsupported or blocked:', e);
-      } finally {
-        window.removeEventListener('click', init);
-        window.removeEventListener('touchstart', init);
-        window.removeEventListener('keydown', init);
       }
-    };
-
-    if (typeof window !== 'undefined') {
-      window.addEventListener('click', init, { once: true });
-      window.addEventListener('touchstart', init, { once: true });
-      window.addEventListener('keydown', init, { once: true });
+      this.initialized = true;
+    } catch (e) {
+      console.warn('Web Audio API não suportado ou bloqueado:', e);
     }
   }
 
@@ -82,27 +73,71 @@ class AudioManager {
     }
   }
 
+  // Som de porta de vidro deslizante pesada:
+  // Composto por trilho metálico (ruído filtrado) + impacto de fechamento suave
   public playDoor(): void {
     if (this.isMuted || !this.audioCtx) return;
     try {
-      const now = this.audioCtx.currentTime;
-      const osc = this.audioCtx.createOscillator();
-      const gain = this.audioCtx.createGain();
+      const ctx = this.audioCtx;
+      const now = ctx.currentTime;
+      const duration = 1.4; // duração total do som (match da animação)
 
-      osc.type = 'sawtooth';
-      osc.frequency.setValueAtTime(150, now);
-      osc.frequency.linearRampToValueAtTime(60, now + 0.7);
+      // ── Camada 1: Ruído de trilho metálico (sliding rail noise) ──
+      const bufferSize = ctx.sampleRate * duration;
+      const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const noiseData = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        noiseData[i] = (Math.random() * 2 - 1) * 0.6;
+      }
+      const noiseSource = ctx.createBufferSource();
+      noiseSource.buffer = noiseBuffer;
 
-      gain.gain.setValueAtTime(0.2, now);
-      gain.gain.linearRampToValueAtTime(0.01, now + 0.7);
+      // Filtro passa-banda simula o ranger do trilho (frequência média)
+      const bandpass = ctx.createBiquadFilter();
+      bandpass.type = 'bandpass';
+      bandpass.frequency.setValueAtTime(800, now);
+      bandpass.frequency.linearRampToValueAtTime(200, now + duration);
+      bandpass.Q.value = 1.8;
 
-      osc.connect(gain);
-      gain.connect(this.audioCtx.destination);
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.setValueAtTime(0, now);
+      noiseGain.gain.linearRampToValueAtTime(0.12, now + 0.05); // fade-in rápido
+      noiseGain.gain.linearRampToValueAtTime(0.08, now + duration * 0.7);
+      noiseGain.gain.linearRampToValueAtTime(0, now + duration); // fade-out suave
 
-      osc.start(now);
-      osc.stop(now + 0.7);
+      noiseSource.connect(bandpass);
+      bandpass.connect(noiseGain);
+      noiseGain.connect(ctx.destination);
+      noiseSource.start(now);
+      noiseSource.stop(now + duration);
+
+      // ── Camada 2: Impacto inicial (clunk de desbloqueio) ──
+      const thud = ctx.createOscillator();
+      const thudGain = ctx.createGain();
+      thud.type = 'sine';
+      thud.frequency.setValueAtTime(120, now);
+      thud.frequency.exponentialRampToValueAtTime(40, now + 0.15);
+      thudGain.gain.setValueAtTime(0.25, now);
+      thudGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      thud.connect(thudGain);
+      thudGain.connect(ctx.destination);
+      thud.start(now);
+      thud.stop(now + 0.2);
+
+      // ── Camada 3: Impacto final (batida suave de encaixe) ──
+      const endThud = ctx.createOscillator();
+      const endGain = ctx.createGain();
+      endThud.type = 'sine';
+      endThud.frequency.setValueAtTime(90, now + duration - 0.05);
+      endThud.frequency.exponentialRampToValueAtTime(30, now + duration + 0.1);
+      endGain.gain.setValueAtTime(0.15, now + duration - 0.05);
+      endGain.gain.exponentialRampToValueAtTime(0.001, now + duration + 0.15);
+      endThud.connect(endGain);
+      endGain.connect(ctx.destination);
+      endThud.start(now + duration - 0.05);
+      endThud.stop(now + duration + 0.15);
     } catch (e) {
-      console.warn('Failed to play door sound:', e);
+      console.warn('Falha ao reproduzir som de porta:', e);
     }
   }
 
