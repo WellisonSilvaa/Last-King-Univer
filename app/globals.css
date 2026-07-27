@@ -1,0 +1,80 @@
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-dominant: #0D0D0D;
+  --color-secondary: #1E1E24;
+  --color-accent: #C9A84C;
+  --color-destructive: #C93B3B;
+}
+
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html, body {
+  height: 100dvh;
+  width: 100vw;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background-color: var(--color-dominant);
+  color: #FFFFFF;
+  font-family: 'Press Start 2P', monospace, sans-serif;
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: unset;
+  font-smooth: never;
+}
+
+.pixel-art {
+  image-rendering: pixelated;
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+}
+
+.pixel-font {
+  font-family: 'Press Start 2P', monospace;
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: unset;
+  font-smooth: never;
+}
+
+/* Custom Pixel Art Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #1E1E24;
+}
+::-webkit-scrollbar-thumb {
+  background: #C9A84C;
+  border: 2px solid #0D0D0D;
+}
+
+/* Retro Pixel Border Helper Class */
+.pixel-box {
+  background-color: #1E1E24;
+  border: 4px solid #C9A84C;
+  box-shadow: 
+    inset -4px -4px 0px #0D0D0D,
+    inset 4px 4px 0px #2D2B38,
+    4px 4px 0px #000000;
+}
+
+.pixel-box-dark {
+  background-color: #0D0D0D;
+  border: 4px solid #2D2B38;
+  box-shadow: 
+    inset -4px -4px 0px #000000,
+    4px 4px 0px #000000;
+}
+
+/* Interactive Cursor */
+button, a, [role="button"] {
+  cursor: pointer;
+}
