@@ -8,6 +8,7 @@ import * as PIXI from 'pixi.js';
 extend({
   Container: PIXI.Container,
   Sprite: PIXI.Sprite,
+  Graphics: PIXI.Graphics,
 });
 
 interface GameCanvasProps {
