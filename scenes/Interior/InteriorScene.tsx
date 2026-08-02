@@ -4,6 +4,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { fadeVariants } from '@/lib/animations';
 import { PixelButton } from '@/components/PixelButton/PixelButton';
+import { InteractiveObject } from '@/components/InteractiveObject/InteractiveObject';
 import { useGameStore } from '@/hooks/useGameStore';
 
 export const InteriorScene: React.FC = () => {
@@ -15,40 +16,45 @@ export const InteriorScene: React.FC = () => {
       initial="initial"
       animate="animate"
       exit="exit"
-      className="relative w-full h-[100dvh] flex flex-col items-center justify-end select-none pointer-events-none"
+      className="relative w-full h-full flex flex-col justify-between select-none pointer-events-none"
     >
-      {/* Overlay escuro sutil para legibilidade dos botões (agora transparente ao fundo do Pixi) */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent z-10" />
+      {/* ─── DICA DE EXPLORAÇÃO ─── */}
+      <div className="absolute top-4 left-0 right-0 flex justify-center pointer-events-none z-20">
+        <motion.p
+          className="text-[6.5px] md:text-[8px] text-[#C9A84C] tracking-[0.2em] uppercase font-bold bg-[#0D0D0D]/85 px-3 py-1.5 border border-[#C9A84C]/35 shadow-[3px_3px_0px_#000]"
+          style={{ fontFamily: "'Press Start 2P', monospace" }}
+          animate={{ opacity: [0.5, 1, 0.5] }}
+          transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+        >
+          🔍 toque na cadeira para agendar
+        </motion.p>
+      </div>
 
-      {/* Painel de ações sobreposto na parte inferior (DOM Layer) */}
-      <div className="relative z-20 w-full max-w-md px-4 pb-8 flex flex-col items-center gap-3 pointer-events-auto">
-        <div className="pixel-box w-full p-4 flex flex-col items-center gap-4 bg-[#0D0D0D]/85 backdrop-blur-sm">
-          <h1 className="font-pixel text-[12px] md:text-[14px] text-accent tracking-wider uppercase drop-shadow-[2px_2px_0px_#000]">
-            BEM-VINDO À LAST KINGS!
-          </h1>
+      {/* ─── HITBOX DA CADEIRA DE BARBEIRO ─── */}
+      {/*
+       * Posicionada exatamente sobre a cadeira circulada em vermelho no cenário.
+       */}
+      <div className="absolute inset-0 z-10 pointer-events-none">
+        <InteractiveObject
+          left={41}
+          top={65}
+          width={31}
+          height={25}
+          label="Cadeira de Barbeiro"
+          actionText="Agendar Horário"
+          onClick={() => setScene('SERVICE')}
+        />
+      </div>
 
-          <p className="font-pixel text-[9px] leading-relaxed text-gray-300 text-center">
-            Explore a barbearia e escolha seu serviço para agendar.
-          </p>
-
-          <PixelButton
-            variant="primary"
-            size="md"
-            onClick={() => setScene('SERVICE')}
-            className="w-full"
-          >
-            AGENDAR SERVIÇO
-          </PixelButton>
-
-          <PixelButton
-            variant="secondary"
-            size="sm"
-            onClick={resetBooking}
-            className="w-full"
-          >
-            VOLTAR À FACHADA
-          </PixelButton>
-        </div>
+      {/* ─── BOTÃO DE SAÍDA DISCRETO (Voltar à rua) ─── */}
+      <div className="absolute bottom-4 right-4 z-20 pointer-events-auto">
+        <PixelButton
+          variant="secondary"
+          size="sm"
+          onClick={resetBooking}
+        >
+          SAIR
+        </PixelButton>
       </div>
     </motion.div>
   );

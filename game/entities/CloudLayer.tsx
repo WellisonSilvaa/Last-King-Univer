@@ -104,15 +104,14 @@ const SingleCloud: React.FC<SingleCloudProps> = ({ config }) => {
    * Isso distribui as nuvens pela tela desde o primeiro frame.
    * No loop seguinte, todas voltam para -350px e surgem da esquerda organicamente.
    */
-  const OFF_LEFT = -350; // px — posição de surgimento (fora da tela esquerda)
-  const TRAVEL_VW = 110; // vw — destino final (fora da tela direita)
+  const OFF_LEFT = -500; // px — posição de surgimento (fora da tela esquerda, seguro para escalas maiores)
+  const TRAVEL_PX = 600; // px — destino final (fora da tela direita, cobrindo o container de max-w 450px)
 
-  // Posição inicial em vw interpolada pela jornada
-  const initialVW = useMemo(() => {
-    // Converte OFF_LEFT para uma fração de vw aproximada (assumindo ~1300px de tela)
-    const offLeftVW = (OFF_LEFT / 1300) * 100;
-    return offLeftVW + config.initialProgress * (TRAVEL_VW - offLeftVW);
-  }, [config.initialProgress]);
+  // Delay inicial calculado para distribuir as nuvens de forma que entrem
+  // de maneira escalonada pelo canto esquerdo, sem surgir do nada no meio.
+  const initialDelay = useMemo(() => {
+    return config.initialProgress * config.durationSeconds;
+  }, [config.initialProgress, config.durationSeconds]);
 
   return (
     <motion.div
@@ -125,18 +124,18 @@ const SingleCloud: React.FC<SingleCloudProps> = ({ config }) => {
         transformOrigin: 'top left',
         imageRendering: 'pixelated',
       }}
-      // Posição inicial: nuvem já distribuída na tela
-      initial={{ x: `${initialVW}vw` }}
-      // Loop: de -350px (emergindo pela esquerda) até 110vw (sumindo pela direita)
-      animate={{ x: [`${OFF_LEFT}px`, `${TRAVEL_VW}vw`] }}
+      // Posição inicial: nuvem fora da tela esquerda
+      initial={{ x: `${OFF_LEFT}px` }}
+      // Animação: desliza até o final fora da tela direita
+      animate={{ x: `${TRAVEL_PX}px` }}
       transition={{
         duration: config.durationSeconds,
         ease: 'linear',
         repeat: Infinity,
         repeatType: 'loop',
-        // Sem delay no loop — garante que após sumir pela direita,
-        // a nuvem reaparece imediatamente pela esquerda
-        delay: 0,
+        // O delay inicial impede que todas entrem ao mesmo tempo,
+        // mas só se aplica à primeira rodada (nos loops seguintes elas voltam imediatamente)
+        delay: initialDelay,
       }}
     >
       <Image

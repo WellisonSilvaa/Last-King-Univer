@@ -20,7 +20,7 @@ export const GameHUD: React.FC = () => {
   const { currentScene, xp } = useGameStore();
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-40 bg-secondary/90 backdrop-blur-xs border-b-4 border-accent p-3 px-4 flex items-center justify-between shadow-[0_4px_10px_rgba(0,0,0,0.8)]">
+    <header className="absolute top-0 left-0 right-0 z-40 bg-secondary/90 backdrop-blur-xs border-b-4 border-accent p-3 px-4 flex items-center justify-between shadow-[0_4px_10px_rgba(0,0,0,0.8)]">
       {/* Left: Logo */}
       <GameLogo />
 

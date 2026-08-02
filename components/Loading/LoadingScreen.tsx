@@ -11,7 +11,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
   message = 'CARREGANDO...',
 }) => {
   return (
-    <div className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-dominant text-white p-4">
+    <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-dominant text-white p-4">
       <div className="pixel-box p-6 flex flex-col items-center gap-4 max-w-xs w-full text-center">
         {/* Animated Pixel Box Spinner */}
         <motion.div

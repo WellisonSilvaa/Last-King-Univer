@@ -6,23 +6,30 @@ import { useGameStore } from '@/hooks/useGameStore';
 import { GameHUD } from '@/components/GameHUD/GameHUD';
 import { StreetScene } from '@/scenes/Street/StreetScene';
 import { InteriorScene } from '@/scenes/Interior/InteriorScene';
+import { ServiceScene } from '@/scenes/Service/ServiceScene';
+import { BarberScene } from '@/scenes/Barber/BarberScene';
+import { CalendarScene } from '@/scenes/Calendar/CalendarScene';
+import { ConfirmationScene } from '@/scenes/Confirmation/ConfirmationScene';
 import { GameCanvas } from '@/game/engine/GameCanvas';
 import { GameWorld } from '@/game/GameWorld';
 
 export const GameController: React.FC = () => {
   const { currentScene } = useGameStore();
 
-  // A animação de abertura de porta agora é orquestrada dentro da StreetScene,
-  // portanto não precisamos mais de uma cena DOOR separada.
   const renderDOMUI = () => {
     switch (currentScene) {
       case 'STREET':
         return <StreetScene key="street" />;
       case 'INTERIOR':
+        return <InteriorScene key="interior" />;
       case 'SERVICE':
+        return <ServiceScene key="service" />;
       case 'BARBER':
+        return <BarberScene key="barber" />;
       case 'CALENDAR':
+        return <CalendarScene key="calendar" />;
       case 'CONFIRMATION':
+        return <ConfirmationScene key="confirmation" />;
       default:
         return <InteriorScene key="interior" />;
     }
