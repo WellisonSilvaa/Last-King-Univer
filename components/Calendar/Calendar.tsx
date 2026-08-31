@@ -14,11 +14,18 @@ export const Calendar: React.FC<CalendarProps> = ({ onSelectSchedule }) => {
   const { selectedBarber } = useGameStore();
 
   const today = new Date();
+  const formatLocalYYYYMMDD = (d: Date) => {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
   const days = Array.from({ length: 6 }).map((_, i) => {
     const d = new Date(today);
     d.setDate(today.getDate() + i);
     return {
-      fullDate: d.toISOString().split('T')[0],
+      fullDate: formatLocalYYYYMMDD(d),
       dayName: d.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '').toUpperCase(),
       dayNum: d.getDate(),
       monthName: d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '').toUpperCase(),
@@ -33,18 +40,25 @@ export const Calendar: React.FC<CalendarProps> = ({ onSelectSchedule }) => {
   useEffect(() => {
     let isMounted = true;
     setLoading(true);
+
     fetchAppointmentsByDate(selectedDate).then((appointments) => {
       if (!isMounted) return;
 
-      // Filtrar agendamentos que não estejam cancelados
+      // Filtrar agendamentos ativos (não cancelados)
       const active = appointments.filter((a) => a.status !== 'cancelled');
       
-      // Se tiver um barbeiro selecionado, filtra por ele (ou pega todos se sem filtro)
+      // Filtrar por barbeiro (compara ID ou Nome de forma insensível a maiúsculas/minúsculas)
       const barberBookings = selectedBarber
-        ? active.filter((a) => a.barber_name === selectedBarber.name)
+        ? active.filter(
+            (a) =>
+              (a.barber_id && selectedBarber.id && a.barber_id === selectedBarber.id) ||
+              (a.barber_name &&
+                selectedBarber.name &&
+                a.barber_name.trim().toLowerCase() === selectedBarber.name.trim().toLowerCase())
+          )
         : active;
 
-      const times = barberBookings.map((a) => a.appointment_time);
+      const times = barberBookings.map((a) => a.appointment_time.trim());
       setBookedTimes(times);
       setLoading(false);
     });
@@ -53,6 +67,7 @@ export const Calendar: React.FC<CalendarProps> = ({ onSelectSchedule }) => {
       isMounted = false;
     };
   }, [selectedDate, selectedBarber]);
+
 
   // Se o horário atualmente selecionado for ocupado, desmarcar
   useEffect(() => {
@@ -115,14 +130,34 @@ export const Calendar: React.FC<CalendarProps> = ({ onSelectSchedule }) => {
             const isBooked = bookedTimes.includes(time);
             const isSelected = selectedTime === time;
 
-            if (isBooked) {
+            // Verificar se o horário já passou (apenas se a data selecionada for HOJE)
+            const isToday = selectedDate === formatLocalYYYYMMDD(new Date());
+            let isPast = false;
+
+            if (isToday) {
+              const now = new Date();
+              const [hStr, mStr] = time.split(':');
+              const timeHour = parseInt(hStr, 10);
+              const timeMin = parseInt(mStr, 10);
+
+              const currentHour = now.getHours();
+              const currentMin = now.getMinutes();
+
+              if (timeHour < currentHour || (timeHour === currentHour && timeMin <= currentMin)) {
+                isPast = true;
+              }
+            }
+
+            const isDisabled = isBooked || isPast;
+
+            if (isDisabled) {
               return (
                 <button
                   key={time}
                   type="button"
                   disabled
                   className="py-2 px-1 text-center font-pixel text-[7.5px] border-2 bg-red-950/30 border-red-900/60 text-red-400/70 line-through opacity-60 cursor-not-allowed select-none"
-                  title="Horário já reservado"
+                  title={isPast ? 'Horário já passou' : 'Horário já reservado'}
                 >
                   {time}
                 </button>
@@ -136,7 +171,7 @@ export const Calendar: React.FC<CalendarProps> = ({ onSelectSchedule }) => {
                 onClick={() => setSelectedTime(time)}
                 className={`py-2 px-1 text-center font-pixel text-[8px] border-2 transition-all cursor-pointer select-none ${
                   isSelected
-                    ? 'bg-[#C9A84C] border-[#F0D882] text-black font-bold shadow-[2px_2px_0px_#000]'
+                    ? 'bg-[#C9A84C] border-[#F0D882] text-[#0D0D0D] font-bold shadow-[2px_2px_0px_#000]'
                     : 'bg-[#0D0D0D] border-[#2D2B38] text-gray-200 hover:border-[#C9A84C]'
                 }`}
               >
@@ -162,4 +197,5 @@ export const Calendar: React.FC<CalendarProps> = ({ onSelectSchedule }) => {
     </div>
   );
 };
+
 
