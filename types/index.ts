@@ -33,3 +33,20 @@ export interface Appointment {
   time: string | null;
   status: 'PENDING' | 'CONFIRMED';
 }
+
+export interface Achievement {
+  id: string;
+  title: string;
+  description: string;
+  icon: string;
+  unlockedAt?: string;
+  isUnlocked: boolean;
+}
+
+export interface PlayerAvatar {
+  id: string;
+  name: string;
+  icon: string;
+  unlockedLevel: number;
+}
+

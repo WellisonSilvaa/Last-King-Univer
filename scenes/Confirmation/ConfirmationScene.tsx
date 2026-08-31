@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { fadeVariants } from '@/lib/animations';
 import { PixelButton } from '@/components/PixelButton/PixelButton';
 import { useGameStore } from '@/hooks/useGameStore';
 import { audioManager } from '@/lib/audio';
+import { saveAppointment } from '@/lib/supabase/api';
 
 export const ConfirmationScene: React.FC = () => {
   const {
@@ -13,19 +14,50 @@ export const ConfirmationScene: React.FC = () => {
     selectedBarber,
     selectedDate,
     selectedTime,
+    playerName,
+    userId,
     addXP,
+    unlockAchievement,
     resetBooking,
   } = useGameStore();
 
   const xpEarned = selectedService?.xpReward || 50;
+  const hasProcessedRef = useRef(false);
 
   useEffect(() => {
+    if (hasProcessedRef.current) return;
+    hasProcessedRef.current = true;
+
     // Tocar som de confirmação retrô de celebração
     audioManager.playConfirm();
 
     // Recompensar o jogador com XP
     addXP(xpEarned);
-  }, [addXP, xpEarned]);
+
+    // Desbloquear Conquista "Primeira Visita ao Reino"
+    unlockAchievement('first_booking');
+
+    // Desbloquear Conquista "Tratamento Real" se for combo
+    if (selectedService?.name.toLowerCase().includes('combo')) {
+      unlockAchievement('imperial_combo');
+    }
+
+    // Salvar o agendamento no Supabase atrelado ao cliente
+    if (selectedService && selectedBarber && selectedDate && selectedTime) {
+      saveAppointment({
+        client_name: playerName || 'Cliente RPG',
+        client_id: userId || undefined,
+        service_name: selectedService.name,
+        barber_name: selectedBarber.name,
+        appointment_date: selectedDate,
+        appointment_time: selectedTime,
+        price: selectedService.price,
+        status: 'confirmed',
+        service_id: selectedService.id,
+        barber_id: selectedBarber.id,
+      });
+    }
+  }, [addXP, xpEarned, unlockAchievement, selectedService, selectedBarber, selectedDate, selectedTime, playerName, userId]);
 
   const formatDate = (dateStr: string | null) => {
     if (!dateStr) return 'Não definida';

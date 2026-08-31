@@ -1,15 +1,18 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AVAILABLE_TIMES } from '@/lib/constants';
 import { PixelButton } from '@/components/PixelButton/PixelButton';
+import { useGameStore } from '@/hooks/useGameStore';
+import { fetchAppointmentsByDate } from '@/lib/supabase/api';
 
 interface CalendarProps {
   onSelectSchedule: (date: string, time: string) => void;
 }
 
 export const Calendar: React.FC<CalendarProps> = ({ onSelectSchedule }) => {
-  // Gerar os próximos 7 dias úteis a partir de hoje
+  const { selectedBarber } = useGameStore();
+
   const today = new Date();
   const days = Array.from({ length: 6 }).map((_, i) => {
     const d = new Date(today);
@@ -24,15 +27,48 @@ export const Calendar: React.FC<CalendarProps> = ({ onSelectSchedule }) => {
 
   const [selectedDate, setSelectedDate] = useState<string>(days[0].fullDate);
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
+  const [bookedTimes, setBookedTimes] = useState<string[]>([]);
+  const [loading, setLoading] = useState<boolean>(false);
+
+  useEffect(() => {
+    let isMounted = true;
+    setLoading(true);
+    fetchAppointmentsByDate(selectedDate).then((appointments) => {
+      if (!isMounted) return;
+
+      // Filtrar agendamentos que não estejam cancelados
+      const active = appointments.filter((a) => a.status !== 'cancelled');
+      
+      // Se tiver um barbeiro selecionado, filtra por ele (ou pega todos se sem filtro)
+      const barberBookings = selectedBarber
+        ? active.filter((a) => a.barber_name === selectedBarber.name)
+        : active;
+
+      const times = barberBookings.map((a) => a.appointment_time);
+      setBookedTimes(times);
+      setLoading(false);
+    });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [selectedDate, selectedBarber]);
+
+  // Se o horário atualmente selecionado for ocupado, desmarcar
+  useEffect(() => {
+    if (selectedTime && bookedTimes.includes(selectedTime)) {
+      setSelectedTime(null);
+    }
+  }, [bookedTimes, selectedTime]);
 
   const handleConfirm = () => {
-    if (selectedDate && selectedTime) {
+    if (selectedDate && selectedTime && !bookedTimes.includes(selectedTime)) {
       onSelectSchedule(selectedDate, selectedTime);
     }
   };
 
   return (
-    <div className="flex flex-col gap-4 w-full">
+    <div className="flex flex-col gap-4 w-full select-none">
       {/* ── Seletor de Dias ── */}
       <div>
         <h4 className="font-pixel text-[8px] uppercase tracking-wider text-[#C9A84C] mb-2">
@@ -63,12 +99,36 @@ export const Calendar: React.FC<CalendarProps> = ({ onSelectSchedule }) => {
 
       {/* ── Grade de Horários ── */}
       <div>
-        <h4 className="font-pixel text-[8px] uppercase tracking-wider text-[#C9A84C] mb-2">
-          2. ESCOLHA O HORÁRIO:
-        </h4>
+        <div className="flex items-center justify-between mb-2">
+          <h4 className="font-pixel text-[8px] uppercase tracking-wider text-[#C9A84C]">
+            2. ESCOLHA O HORÁRIO:
+          </h4>
+          {loading && (
+            <span className="font-pixel text-[7px] text-gray-400 animate-pulse">
+              Verificando vagas...
+            </span>
+          )}
+        </div>
+
         <div className="grid grid-cols-4 gap-2">
           {AVAILABLE_TIMES.map((time) => {
+            const isBooked = bookedTimes.includes(time);
             const isSelected = selectedTime === time;
+
+            if (isBooked) {
+              return (
+                <button
+                  key={time}
+                  type="button"
+                  disabled
+                  className="py-2 px-1 text-center font-pixel text-[7.5px] border-2 bg-red-950/30 border-red-900/60 text-red-400/70 line-through opacity-60 cursor-not-allowed select-none"
+                  title="Horário já reservado"
+                >
+                  {time}
+                </button>
+              );
+            }
+
             return (
               <button
                 key={time}
@@ -92,7 +152,7 @@ export const Calendar: React.FC<CalendarProps> = ({ onSelectSchedule }) => {
         <PixelButton
           variant="primary"
           size="md"
-          disabled={!selectedDate || !selectedTime}
+          disabled={!selectedDate || !selectedTime || bookedTimes.includes(selectedTime)}
           onClick={handleConfirm}
           className="w-full"
         >
@@ -102,3 +162,4 @@ export const Calendar: React.FC<CalendarProps> = ({ onSelectSchedule }) => {
     </div>
   );
 };
+

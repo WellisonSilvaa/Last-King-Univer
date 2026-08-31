@@ -85,3 +85,43 @@ export const AVAILABLE_TIMES = [
   '17:00',
   '18:00',
 ];
+
+export const DEFAULT_AVATARS = [
+  { id: 'warrior', name: 'Guerreiro', icon: '🗡️', unlockedLevel: 1 },
+  { id: 'mage', name: 'Mago da Navalha', icon: '🧙‍♂️', unlockedLevel: 1 },
+  { id: 'king', name: 'Rei Imperial', icon: '👑', unlockedLevel: 2 },
+  { id: 'barber', name: 'Barbeiro Pixel', icon: '💈', unlockedLevel: 3 },
+  { id: 'ninja', name: 'Mestre Sombra', icon: '🥷', unlockedLevel: 4 },
+];
+
+export const INITIAL_ACHIEVEMENTS = [
+  {
+    id: 'first_booking',
+    title: 'Primeira Visita ao Reino',
+    description: 'Realizou o seu primeiro agendamento na Last Kings.',
+    icon: '🏰',
+    isUnlocked: false,
+  },
+  {
+    id: 'reach_100_xp',
+    title: 'Freguês de Respeito',
+    description: 'Acumulou 100 XP na barbearia.',
+    icon: '⚡',
+    isUnlocked: false,
+  },
+  {
+    id: 'imperial_combo',
+    title: 'Tratamento Real',
+    description: 'Agendou o Combo Corte + Barba.',
+    icon: '👑',
+    isUnlocked: false,
+  },
+  {
+    id: 'reach_level_3',
+    title: 'Lorde da Navalha',
+    description: 'Alcançou o Nível 3 de fidelidade.',
+    icon: '🪒',
+    isUnlocked: false,
+  },
+];
+

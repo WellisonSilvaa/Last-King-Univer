@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { fadeVariants } from '@/lib/animations';
 import { MOCK_SERVICES } from '@/lib/constants';
@@ -9,9 +9,28 @@ import { PixelButton } from '@/components/PixelButton/PixelButton';
 import { useGameStore } from '@/hooks/useGameStore';
 import { Service } from '@/types';
 import { audioManager } from '@/lib/audio';
+import { fetchServicesFromSupabase } from '@/lib/supabase/api';
 
 export const ServiceScene: React.FC = () => {
   const { setService, setScene, selectedService } = useGameStore();
+  const [services, setServices] = useState<Service[]>(MOCK_SERVICES);
+
+  useEffect(() => {
+    fetchServicesFromSupabase().then((data) => {
+      if (data && data.length > 0) {
+        const mapped: Service[] = data.map((item: any, idx: number) => ({
+          id: item.id,
+          name: item.name,
+          description: item.description || '',
+          price: Number(item.price),
+          duration: item.duration_minutes || 30,
+          xpReward: 50 + idx * 25,
+          icon: idx === 0 ? '✂️' : idx === 1 ? '🪒' : idx === 2 ? '👑' : '✨',
+        }));
+        setServices(mapped);
+      }
+    });
+  }, []);
 
   const handleSelectService = (service: Service) => {
     audioManager.playSelect();
@@ -49,7 +68,7 @@ export const ServiceScene: React.FC = () => {
 
         {/* Lista de Serviços */}
         <div className="overflow-y-auto flex-1 flex flex-col gap-2.5 pr-1 my-1">
-          {MOCK_SERVICES.map((service) => (
+          {services.map((service) => (
             <ServiceCard
               key={service.id}
               service={service}

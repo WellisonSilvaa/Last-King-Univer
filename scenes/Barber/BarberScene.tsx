@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { fadeVariants } from '@/lib/animations';
 import { MOCK_BARBERS } from '@/lib/constants';
@@ -9,9 +9,26 @@ import { PixelButton } from '@/components/PixelButton/PixelButton';
 import { useGameStore } from '@/hooks/useGameStore';
 import { Barber } from '@/types';
 import { audioManager } from '@/lib/audio';
+import { fetchBarbersFromSupabase } from '@/lib/supabase/api';
 
 export const BarberScene: React.FC = () => {
   const { setBarber, setScene, selectedBarber, selectedService } = useGameStore();
+  const [barbers, setBarbers] = useState<Barber[]>(MOCK_BARBERS);
+
+  useEffect(() => {
+    fetchBarbersFromSupabase().then((data) => {
+      if (data && data.length > 0) {
+        const mapped: Barber[] = data.map((item: any, idx: number) => ({
+          id: item.id,
+          name: item.name,
+          specialty: item.specialty || 'Barbeiro Imperial',
+          rating: Number(item.rating) || 5.0,
+          avatar: idx === 0 ? '🧙‍♂️' : idx === 1 ? '💈' : '🕶️',
+        }));
+        setBarbers(mapped);
+      }
+    });
+  }, []);
 
   const handleSelectBarber = (barber: Barber) => {
     audioManager.playSelect();
@@ -54,7 +71,7 @@ export const BarberScene: React.FC = () => {
 
         {/* Lista de Barbeiros */}
         <div className="overflow-y-auto flex-1 flex flex-col gap-2.5 pr-1 my-1">
-          {MOCK_BARBERS.map((barber) => (
+          {barbers.map((barber) => (
             <BarberCard
               key={barber.id}
               barber={barber}
