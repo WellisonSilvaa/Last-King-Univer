@@ -65,24 +65,33 @@ export const PixiStreetScene: React.FC = () => {
   const screenWidth = app?.screen?.width || 800;
   const screenHeight = app?.screen?.height || 600;
 
+  // Preservar aspect ratio (cover)
+  const imgWidth = texture.width || 1;
+  const imgHeight = texture.height || 1;
+  const scaleRatio = Math.max(screenWidth / imgWidth, screenHeight / imgHeight);
+  const drawWidth = imgWidth * scaleRatio;
+  const drawHeight = imgHeight * scaleRatio;
+  const drawX = (screenWidth - drawWidth) / 2;
+  const drawY = (screenHeight - drawHeight) / 2;
+
   return (
     <TimeSystem>
       <pixiContainer scale={scale} x={x} y={y}>
         {/* Camada 1: Fachada Principal */}
         <pixiSprite
           texture={texture}
-          x={0}
-          y={0}
-          width={screenWidth}
-          height={screenHeight}
+          x={drawX}
+          y={drawY}
+          width={drawWidth}
+          height={drawHeight}
         />
 
         {/* Camada 2: Porta de Correr Interativa no WebGL */}
         <DoorEntity
-          x={screenWidth * 0.45}
-          y={screenHeight * 0.52}
-          width={screenWidth * 0.1}
-          height={screenHeight * 0.28}
+          x={drawX + drawWidth * 0.45}
+          y={drawY + drawHeight * 0.52}
+          width={drawWidth * 0.1}
+          height={drawHeight * 0.28}
           isOpen={isDoorOpen}
           onClick={handleDoorClick}
         />

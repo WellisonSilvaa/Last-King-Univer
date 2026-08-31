@@ -18,6 +18,15 @@ export const InteriorScene: React.FC = () => {
       exit="exit"
       className="relative w-full h-full flex flex-col justify-between select-none pointer-events-none"
     >
+      {/* ─── FUNDO DO INTERIOR VIA DOM (sem WebGL — evita bug de renderização no Chrome Android) ─── */}
+      <img
+        src="/assets/interior/interior.jpg"
+        alt="Interior da barbearia"
+        className="absolute inset-0 w-full h-full pointer-events-none"
+        style={{ objectFit: 'cover', objectPosition: 'center', zIndex: 0 }}
+        draggable={false}
+      />
+
       {/* ─── DICA DE EXPLORAÇÃO ─── */}
       <div className="absolute top-4 left-0 right-0 flex justify-center pointer-events-none z-20">
         <motion.p
@@ -31,13 +40,10 @@ export const InteriorScene: React.FC = () => {
       </div>
 
       {/* ─── HITBOX DA CADEIRA DE BARBEIRO ─── */}
-      {/*
-       * Posicionada exatamente sobre a cadeira circulada em vermelho no cenário.
-       */}
       <div className="absolute inset-0 z-10 pointer-events-none">
         <InteractiveObject
           left={41}
-          top={65}
+          top={69}
           width={31}
           height={25}
           label="Cadeira de Barbeiro"
@@ -59,3 +65,4 @@ export const InteriorScene: React.FC = () => {
     </motion.div>
   );
 };
+

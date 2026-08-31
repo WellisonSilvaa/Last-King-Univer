@@ -44,35 +44,33 @@ export const GameController: React.FC = () => {
     }
   };
 
-  // Tela de carregamento enquanto verifica localStorage
-  if (isCheckingProfile) {
-    return (
-      <div className="fixed inset-0 bg-black flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="text-3xl animate-pulse">👑</div>
-          <p className="font-pixel text-[8px] text-[#C9A84C] tracking-widest animate-pulse">
-            CARREGANDO REINO...
-          </p>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="relative w-full h-[100dvh] overflow-hidden bg-black">
+      {/* Camada WebGL — sempre montada para não destruir o contexto no Chrome */}
+      <GameCanvas>
+        <GameWorld />
+      </GameCanvas>
+
+      {/* Overlay: carregando verificação de perfil (sobre o canvas, sem desmontá-lo) */}
+      {isCheckingProfile && (
+        <div className="absolute inset-0 z-[200] bg-black flex items-center justify-center">
+          <div className="flex flex-col items-center gap-3">
+            <div className="text-3xl animate-pulse">👑</div>
+            <p className="font-pixel text-[8px] text-[#C9A84C] tracking-widest animate-pulse">
+              CARREGANDO REINO...
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Tela de Criação de Personagem — exibida se ainda não identificado */}
-      {!isProfileCreated && <CharacterCreationScene />}
+      {!isCheckingProfile && !isProfileCreated && <CharacterCreationScene />}
 
       {/* Pop-up de Conquistas e Modal de Perfil */}
       <AchievementBanner />
       <ProfileModal />
 
-      {/* Camada WebGL — apenas para cenas internas */}
-      <GameCanvas>
-        <GameWorld />
-      </GameCanvas>
-
-      {/* Camada DOM — UI, menus e a tela inicial da fachada */}
+      {/* Camada DOM — UI, menus e cenas */}
       <div className="absolute inset-0 z-50 pointer-events-none">
         {/* HUD superior */}
         <div className="pointer-events-auto">
@@ -89,4 +87,5 @@ export const GameController: React.FC = () => {
     </div>
   );
 };
+
 

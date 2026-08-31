@@ -49,9 +49,13 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({ children }) => {
         width={dimensions.width}
         height={dimensions.height}
         backgroundColor={0x0d0d0d}
+        clearBeforeRender={true}
+        autoDensity={true}
+        resolution={typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1}
       >
         {children}
       </Application>
     </div>
   );
 };
+
