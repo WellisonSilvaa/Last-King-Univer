@@ -25,7 +25,23 @@ export async function signUpWithEmail(params: {
 
     if (error) {
       console.error('Erro detalhado do Supabase Auth:', error);
-      return { success: false, error: `${error.message} (Status: ${error.status || 'desconhecido'})` };
+      return { success: false, error: `${error.message} (Status: ${error.status || '500'})` };
+    }
+
+    if (data.user) {
+      // Sincronizar o perfil na tabela public.user_profiles
+      const profileResult = await upsertUserProfile({
+        id: data.user.id,
+        name: params.name,
+        email: params.email,
+        phone: params.phone,
+        xp: 0,
+        avatar_id: 'warrior',
+      });
+
+      if (!profileResult.success) {
+        console.error('Erro ao salvar no user_profiles:', profileResult.error);
+      }
     }
 
     return { success: true, data: data.user };

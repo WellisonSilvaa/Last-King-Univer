@@ -133,6 +133,9 @@ BEGIN
     name = COALESCE(EXCLUDED.name, user_profiles.name),
     phone = COALESCE(EXCLUDED.phone, user_profiles.phone);
   RETURN NEW;
+EXCEPTION WHEN OTHERS THEN
+  -- Garante que falhas secundárias no perfil nunca cancelem o cadastro do Auth no Supabase (evita Erro 500)
+  RETURN NEW;
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER;
 
