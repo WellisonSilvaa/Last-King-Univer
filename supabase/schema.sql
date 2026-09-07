@@ -144,3 +144,76 @@ CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
 
+-- 5. Tabela de Horários de Funcionamento
+CREATE TABLE IF NOT EXISTS public.business_hours (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    day_of_week INT NOT NULL CHECK (day_of_week BETWEEN 0 AND 6),
+    is_open BOOLEAN DEFAULT true,
+    open_time VARCHAR(5) NOT NULL DEFAULT '09:00',
+    close_time VARCHAR(5) NOT NULL DEFAULT '18:00',
+    slot_interval_minutes INT NOT NULL DEFAULT 30,
+    UNIQUE(day_of_week)
+);
+
+-- 6. Tabela de Dias Especiais (exceções)
+CREATE TABLE IF NOT EXISTS public.special_days (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    date DATE NOT NULL UNIQUE,
+    is_closed BOOLEAN DEFAULT false,
+    open_time VARCHAR(5),
+    close_time VARCHAR(5),
+    reason VARCHAR(200)
+);
+
+ALTER TABLE public.business_hours ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.special_days ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Leitura pública de horários" ON public.business_hours;
+CREATE POLICY "Leitura pública de horários" ON public.business_hours FOR SELECT USING (true);
+DROP POLICY IF EXISTS "Gestão de horários" ON public.business_hours;
+CREATE POLICY "Gestão de horários" ON public.business_hours FOR ALL USING (true);
+
+DROP POLICY IF EXISTS "Leitura pública de dias especiais" ON public.special_days;
+CREATE POLICY "Leitura pública de dias especiais" ON public.special_days FOR SELECT USING (true);
+DROP POLICY IF EXISTS "Gestão de dias especiais" ON public.special_days;
+CREATE POLICY "Gestão de dias especiais" ON public.special_days FOR ALL USING (true);
+
+-- Dados iniciais de horários (Segunda a Sábado aberto, Domingo fechado)
+INSERT INTO public.business_hours (day_of_week, is_open, open_time, close_time, slot_interval_minutes) VALUES
+(0, false, '09:00', '18:00', 30),
+(1, true, '09:00', '18:00', 30),
+(2, true, '09:00', '18:00', 30),
+(3, true, '09:00', '18:00', 30),
+(4, true, '09:00', '18:00', 30),
+(5, true, '09:00', '18:00', 30),
+(6, true, '09:00', '14:00', 30)
+ON CONFLICT (day_of_week) DO NOTHING;
+
+-- 7. Tabela de Administradores (Controle de Acesso)
+CREATE TABLE IF NOT EXISTS public.admins (
+    id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+);
+
+ALTER TABLE public.admins ENABLE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS "Admins podem ler admins" ON public.admins;
+CREATE POLICY "Admins podem ler admins" ON public.admins FOR SELECT USING (auth.uid() = id);
+
+-- Atualizar RLS de Serviços para permitir edição apenas por admins
+DROP POLICY IF EXISTS "Gestão de serviços por admins" ON public.services;
+CREATE POLICY "Gestão de serviços por admins" ON public.services FOR ALL USING (EXISTS (SELECT 1 FROM public.admins WHERE id = auth.uid()));
+
+-- Atualizar RLS de Barbeiros para permitir edição apenas por admins
+DROP POLICY IF EXISTS "Gestão de barbeiros por admins" ON public.barbers;
+CREATE POLICY "Gestão de barbeiros por admins" ON public.barbers FOR ALL USING (EXISTS (SELECT 1 FROM public.admins WHERE id = auth.uid()));
+
+-- Substituir as políticas abertas de gestão pelas políticas de admins (Horários e Dias Especiais)
+DROP POLICY IF EXISTS "Gestão de horários" ON public.business_hours;
+CREATE POLICY "Gestão de horários" ON public.business_hours FOR ALL USING (EXISTS (SELECT 1 FROM public.admins WHERE id = auth.uid()));
+
+DROP POLICY IF EXISTS "Gestão de dias especiais" ON public.special_days;
+CREATE POLICY "Gestão de dias especiais" ON public.special_days FOR ALL USING (EXISTS (SELECT 1 FROM public.admins WHERE id = auth.uid()));
+
+-- Atualizar políticas de agendamentos para permitir admins deletarem e editarem
+DROP POLICY IF EXISTS "Gestão de agendamentos por admins" ON public.appointments;
+CREATE POLICY "Gestão de agendamentos por admins" ON public.appointments FOR ALL USING (EXISTS (SELECT 1 FROM public.admins WHERE id = auth.uid()));

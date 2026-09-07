@@ -29,7 +29,7 @@ export async function signUpWithEmail(params: {
     }
 
     if (data.user) {
-      // Sincronizar o perfil na tabela public.user_profiles
+      // Sincronizar obrigatoriamente o perfil na tabela public.user_profiles
       const profileResult = await upsertUserProfile({
         id: data.user.id,
         name: params.name,
@@ -41,6 +41,10 @@ export async function signUpWithEmail(params: {
 
       if (!profileResult.success) {
         console.error('Erro ao salvar no user_profiles:', profileResult.error);
+        return {
+          success: false,
+          error: `Usuário criado no Auth, mas falhou ao salvar perfil: ${profileResult.error || 'Bloqueado por RLS'}`,
+        };
       }
     }
 
@@ -93,6 +97,22 @@ export async function getCurrentAuthUser() {
     return data.user || null;
   } catch {
     return null;
+  }
+}
+
+export async function checkIsAdmin(userId: string): Promise<boolean> {
+  if (!isSupabaseConfigured || !supabase) return false;
+  try {
+    const { data, error } = await supabase
+      .from('admins')
+      .select('id')
+      .eq('id', userId)
+      .single();
+    
+    if (error || !data) return false;
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -291,4 +311,127 @@ export async function updateAppointmentStatus(
   }
 }
 
+// === SERVIÇOS ===
+import { DatabaseService, DatabaseBusinessHours, DatabaseSpecialDay } from '@/types/database';
 
+export async function createService(service: Omit<DatabaseService, 'id'>) {
+  if (!isSupabaseConfigured || !supabase) return false;
+  try {
+    const { error } = await supabase.from('services').insert([service]);
+    if (error) throw error;
+    return true;
+  } catch (err) {
+    console.error('Erro ao criar serviço:', err);
+    return false;
+  }
+}
+
+export async function updateService(id: string, service: Partial<DatabaseService>) {
+  if (!isSupabaseConfigured || !supabase) return false;
+  try {
+    const { error } = await supabase.from('services').update(service).eq('id', id);
+    if (error) throw error;
+    return true;
+  } catch (err) {
+    console.error('Erro ao atualizar serviço:', err);
+    return false;
+  }
+}
+
+export async function deleteService(id: string) {
+  if (!isSupabaseConfigured || !supabase) return false;
+  try {
+    const { error } = await supabase.from('services').delete().eq('id', id);
+    if (error) throw error;
+    return true;
+  } catch (err) {
+    console.error('Erro ao deletar serviço:', err);
+    return false;
+  }
+}
+
+export async function fetchAllServicesAdmin(): Promise<DatabaseService[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  try {
+    const { data, error } = await supabase.from('services').select('*').order('name');
+    if (error) throw error;
+    return data || [];
+  } catch (err) {
+    console.error('Erro ao buscar todos os serviços:', err);
+    return [];
+  }
+}
+
+// === HORÁRIOS ===
+export async function fetchBusinessHours(): Promise<DatabaseBusinessHours[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  try {
+    const { data, error } = await supabase.from('business_hours').select('*').order('day_of_week');
+    if (error) throw error;
+    return data || [];
+  } catch (err) {
+    console.error('Erro ao buscar horários de funcionamento:', err);
+    return [];
+  }
+}
+
+export async function updateBusinessHours(dayOfWeek: number, data: Partial<DatabaseBusinessHours>) {
+  if (!isSupabaseConfigured || !supabase) return false;
+  try {
+    const { error } = await supabase.from('business_hours').update(data).eq('day_of_week', dayOfWeek);
+    if (error) throw error;
+    return true;
+  } catch (err) {
+    console.error('Erro ao atualizar horário:', err);
+    return false;
+  }
+}
+
+export async function fetchSpecialDays(): Promise<DatabaseSpecialDay[]> {
+  if (!isSupabaseConfigured || !supabase) return [];
+  try {
+    const { data, error } = await supabase.from('special_days').select('*').order('date');
+    if (error) throw error;
+    return data || [];
+  } catch (err) {
+    console.error('Erro ao buscar dias especiais:', err);
+    return [];
+  }
+}
+
+export async function upsertSpecialDay(data: DatabaseSpecialDay) {
+  if (!isSupabaseConfigured || !supabase) return false;
+  try {
+    const { error } = await supabase.from('special_days').upsert([data]);
+    if (error) throw error;
+    return true;
+  } catch (err) {
+    console.error('Erro ao salvar dia especial:', err);
+    return false;
+  }
+}
+
+export async function deleteSpecialDay(id: string) {
+  if (!isSupabaseConfigured || !supabase) return false;
+  try {
+    const { error } = await supabase.from('special_days').delete().eq('id', id);
+    if (error) throw error;
+    return true;
+  } catch (err) {
+    console.error('Erro ao deletar dia especial:', err);
+    return false;
+  }
+}
+
+// === AGENDAMENTOS (admin) ===
+export async function deleteAppointment(id: string): Promise<boolean> {
+  if (!isSupabaseConfigured || !supabase) return false;
+  try {
+    const { error } = await supabase.from('appointments').delete().eq('id', id);
+    if (error) throw error;
+    return true;
+  } catch (err) {
+    console.error('Erro ao deletar agendamento:', err);
+    return false;
+  }
+}

@@ -42,3 +42,21 @@ export interface DatabaseAppointment {
   created_at?: string;
 }
 
+export interface DatabaseBusinessHours {
+  id?: string;
+  day_of_week: number;
+  is_open: boolean;
+  open_time: string;
+  close_time: string;
+  slot_interval_minutes: number;
+}
+
+export interface DatabaseSpecialDay {
+  id?: string;
+  date: string;
+  is_closed: boolean;
+  open_time?: string;
+  close_time?: string;
+  reason?: string;
+}
+
