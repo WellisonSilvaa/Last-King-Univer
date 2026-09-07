@@ -202,9 +202,20 @@ export const ProfileModal: React.FC = () => {
             </div>
           </div>
 
-          {/* Botão Fechar */}
-          <div className="pt-2">
-            <PixelButton variant="primary" size="md" onClick={handleClose} className="w-full">
+          {/* Botões Ação */}
+          <div className="pt-2 flex flex-col sm:flex-row gap-2">
+            <PixelButton
+              variant="secondary"
+              size="md"
+              onClick={async () => {
+                audioManager.playSelect();
+                await useGameStore.getState().logout();
+              }}
+              className="w-full sm:w-1/3 !bg-red-950/80 hover:!bg-red-900 border-red-700 text-red-200"
+            >
+              SAIR DA CONTA
+            </PixelButton>
+            <PixelButton variant="primary" size="md" onClick={handleClose} className="w-full sm:w-2/3">
               FECHAR PERFIL
             </PixelButton>
           </div>

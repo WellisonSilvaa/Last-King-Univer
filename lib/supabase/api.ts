@@ -1,10 +1,90 @@
 import { supabase, isSupabaseConfigured } from './client';
 import { DatabaseAppointment } from '@/types/database';
 
+export async function signUpWithEmail(params: {
+  email: string;
+  password: string;
+  name: string;
+  phone?: string;
+}): Promise<{ success: boolean; data?: any; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { success: false, error: 'Supabase não configurado. Verifique as variáveis de ambiente.' };
+  }
+
+  try {
+    const { data, error } = await supabase.auth.signUp({
+      email: params.email,
+      password: params.password,
+      options: {
+        data: {
+          name: params.name,
+          phone: params.phone,
+        },
+      },
+    });
+
+    if (error) {
+      console.error('Erro detalhado do Supabase Auth:', error);
+      return { success: false, error: `${error.message} (Status: ${error.status || 'desconhecido'})` };
+    }
+
+    return { success: true, data: data.user };
+  } catch (err: any) {
+    console.error('Exceção ao cadastrar:', err);
+    return { success: false, error: err?.message || JSON.stringify(err) };
+  }
+}
+
+export async function signInWithEmail(params: {
+  email: string;
+  password: string;
+}): Promise<{ success: boolean; data?: any; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) {
+    return { success: false, error: 'Supabase não configurado' };
+  }
+
+  try {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: params.email,
+      password: params.password,
+    });
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    return { success: true, data: data.user };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Erro ao realizar login' };
+  }
+}
+
+export async function signOutUser(): Promise<{ success: boolean; error?: string }> {
+  if (!isSupabaseConfigured || !supabase) return { success: true };
+  try {
+    const { error } = await supabase.auth.signOut();
+    if (error) return { success: false, error: error.message };
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Erro ao encerrar sessão' };
+  }
+}
+
+export async function getCurrentAuthUser() {
+  if (!isSupabaseConfigured || !supabase) return null;
+  try {
+    const { data } = await supabase.auth.getUser();
+    return data.user || null;
+  } catch {
+    return null;
+  }
+}
+
 export async function upsertUserProfile(profile: {
   id?: string;
   name: string;
   phone?: string;
+  email?: string;
   xp: number;
   avatar_id: string;
 }): Promise<{ success: boolean; data?: any; error?: string }> {
@@ -19,7 +99,7 @@ export async function upsertUserProfile(profile: {
       avatar_id: profile.avatar_id,
     };
 
-    // Incluir telefone se fornecido
+    if (profile.email) payload.email = profile.email;
     if (profile.phone) payload.phone = profile.phone;
 
     const isValidUuid = profile.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(profile.id);
@@ -44,7 +124,7 @@ export async function upsertUserProfile(profile: {
   }
 }
 
-// Busca perfil existente pelo telefone (recuperação em outro dispositivo)
+// Busca perfil existente pelo telefone (compatibilidade)
 export async function findProfileByPhone(phone: string) {
   if (!isSupabaseConfigured || !supabase) return null;
   try {

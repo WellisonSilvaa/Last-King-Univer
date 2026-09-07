@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { Scene, Service, Barber, Achievement, PlayerAvatar } from '@/types';
 import { DEFAULT_AVATARS, INITIAL_ACHIEVEMENTS } from '@/lib/constants';
-import { upsertUserProfile, fetchUserProfile } from '@/lib/supabase/api';
+import { upsertUserProfile, fetchUserProfile, getCurrentAuthUser, signOutUser } from '@/lib/supabase/api';
 
 export interface LevelInfo {
   level: number;
@@ -26,6 +26,7 @@ export function calculateLevelInfo(xp: number): LevelInfo {
 
 interface GameState {
   userId: string | null;
+  userEmail: string | null;
   clientPhone: string | null;
   isProfileCreated: boolean;
   currentScene: Scene;
@@ -42,8 +43,9 @@ interface GameState {
   isProfileOpen: boolean;
 
   // Actions
-  setUserId: (id: string) => void;
-  setClientPhone: (phone: string) => void;
+  setUserId: (id: string | null) => void;
+  setUserEmail: (email: string | null) => void;
+  setClientPhone: (phone: string | null) => void;
   setProfileCreated: (value: boolean) => void;
   setScene: (scene: Scene) => void;
   toggleSound: () => void;
@@ -58,12 +60,14 @@ interface GameState {
   clearLatestAchievement: () => void;
   setProfileOpen: (open: boolean) => void;
   resetBooking: () => void;
+  logout: () => Promise<void>;
   syncProfileToSupabase: () => void;
   loadProfileFromStorage: () => Promise<boolean>;
 }
 
 export const useGameStore = create<GameState>((set, get) => ({
   userId: null,
+  userEmail: null,
   clientPhone: null,
   isProfileCreated: false,
   currentScene: 'STREET',
@@ -80,6 +84,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   isProfileOpen: false,
 
   setUserId: (id) => set({ userId: id }),
+  setUserEmail: (email) => set({ userEmail: email }),
 
   setClientPhone: (phone) => set({ clientPhone: phone }),
 
@@ -97,20 +102,24 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   setSchedule: (date, time) => set({ selectedDate: date, selectedTime: time }),
 
-  // Carrega perfil do localStorage ao iniciar o app
+  // Carrega perfil autenticado do Supabase ao iniciar o app
   loadProfileFromStorage: async () => {
     if (typeof window === 'undefined') return false;
 
-    const storedId = window.localStorage.getItem('lk_client_id');
-    if (!storedId) return false;
+    // Verificar se há usuário logado no Supabase Auth
+    const authUser = await getCurrentAuthUser();
 
-    const profile = await fetchUserProfile(storedId);
+    let targetId = authUser?.id || window.localStorage.getItem('lk_client_id');
+    if (!targetId) return false;
+
+    const profile = await fetchUserProfile(targetId);
     if (!profile) return false;
 
     // Restaura estado completo do perfil
     const avatar = DEFAULT_AVATARS.find((a) => a.id === profile.avatar_id) || DEFAULT_AVATARS[0];
     set({
       userId: profile.id,
+      userEmail: profile.email || authUser?.email || null,
       playerName: profile.name,
       clientPhone: profile.phone || null,
       xp: profile.xp || 0,
@@ -120,11 +129,29 @@ export const useGameStore = create<GameState>((set, get) => ({
     return true;
   },
 
+  logout: async () => {
+    await signOutUser();
+    if (typeof window !== 'undefined') {
+      window.localStorage.removeItem('lk_client_id');
+    }
+    set({
+      userId: null,
+      userEmail: null,
+      clientPhone: null,
+      isProfileCreated: false,
+      playerName: 'Cliente RPG',
+      xp: 0,
+      selectedAvatar: DEFAULT_AVATARS[0],
+      isProfileOpen: false,
+    });
+  },
+
   syncProfileToSupabase: async () => {
-    const { userId, playerName, clientPhone, xp, selectedAvatar } = get();
+    const { userId, userEmail, playerName, clientPhone, xp, selectedAvatar } = get();
     const res = await upsertUserProfile({
       id: userId || undefined,
       name: playerName,
+      email: userEmail || undefined,
       phone: clientPhone || undefined,
       xp,
       avatar_id: selectedAvatar.id,
@@ -132,7 +159,6 @@ export const useGameStore = create<GameState>((set, get) => ({
     if (res.success && res.data?.id) {
       if (!userId) {
         set({ userId: res.data.id });
-        // Persiste o ID no localStorage para reconhecer o cliente depois
         if (typeof window !== 'undefined') {
           window.localStorage.setItem('lk_client_id', res.data.id);
         }

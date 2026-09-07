@@ -43,7 +43,13 @@ ALTER TABLE public.services ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.barbers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.appointments ENABLE ROW LEVEL SECURITY;
 
--- Políticas de acesso público para leitura
+-- Políticas de acesso público para leitura (com remoção prévia para re-execução segura)
+DROP POLICY IF EXISTS "Permitir leitura pública de serviços ativos" ON public.services;
+DROP POLICY IF EXISTS "Permitir leitura pública de barbeiros ativos" ON public.barbers;
+DROP POLICY IF EXISTS "Permitir criação pública de agendamentos" ON public.appointments;
+DROP POLICY IF EXISTS "Permitir leitura pública de agendamentos" ON public.appointments;
+DROP POLICY IF EXISTS "Permitir atualização de agendamentos" ON public.appointments;
+
 CREATE POLICY "Permitir leitura pública de serviços ativos" ON public.services FOR SELECT USING (active = true);
 CREATE POLICY "Permitir leitura pública de barbeiros ativos" ON public.barbers FOR SELECT USING (active = true);
 CREATE POLICY "Permitir criação pública de agendamentos" ON public.appointments FOR INSERT WITH CHECK (true);
@@ -55,32 +61,45 @@ INSERT INTO public.services (name, duration_minutes, price, description) VALUES
 ('Corte Degradê / Navalhado', 45, 50.00, 'Corte moderno com acabamento perfeito na navalha'),
 ('Barba Completa & Toalha Quente', 30, 35.00, 'Modelagem de barba com alinhamento e hidratação'),
 ('Combo Imperial (Corte + Barba)', 60, 75.00, 'A experiência completa do Rei com desconto especial'),
-('Pigmentação & Alinhamento', 30, 40.00, 'Realce de contornos para corte e barba');
+('Pigmentação & Alinhamento', 30, 40.00, 'Realce de contornos para corte e barba')
+ON CONFLICT DO NOTHING;
 
 INSERT INTO public.barbers (name, specialty, rating) VALUES
 ('Mestre Mael', 'Degradê & Navalha', 5.0),
 ('Vini "Lorde"', 'Barba & Toalha Quente', 4.9),
-('Gui "Pixel"', 'Cortes Clássicos & Tesoura', 4.8);
+('Gui "Pixel"', 'Cortes Clássicos & Tesoura', 4.8)
+ON CONFLICT DO NOTHING;
 
--- 4. Tabela de Perfis de Gamificação (XP, Níveis, Identidade do Cliente)
+-- 4. Tabela de Perfis de Gamificação (VINCULADA AO SUPABASE AUTH)
 CREATE TABLE IF NOT EXISTS public.user_profiles (
-    id         UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    id         UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    email      VARCHAR(255),
     name       VARCHAR(100) NOT NULL DEFAULT 'Cliente RPG',
-    phone      VARCHAR(20) UNIQUE,           -- Identificador único do cliente (sem login)
+    phone      VARCHAR(20),
     xp         INT NOT NULL DEFAULT 0,
     avatar_id  VARCHAR(50) DEFAULT 'warrior',
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
 
--- Coluna client_id na tabela appointments (vínculo agendamento <-> cliente)
+-- Adicionar coluna client_id na tabela appointments se não existir
 ALTER TABLE public.appointments
     ADD COLUMN IF NOT EXISTS client_id UUID REFERENCES public.user_profiles(id) ON DELETE SET NULL;
 
+-- Habilitar RLS em user_profiles
 ALTER TABLE public.user_profiles ENABLE ROW LEVEL SECURITY;
-CREATE POLICY "Permitir leitura pública de perfis"     ON public.user_profiles FOR SELECT USING (true);
-CREATE POLICY "Permitir criação pública de perfis"     ON public.user_profiles FOR INSERT WITH CHECK (true);
-CREATE POLICY "Permitir atualização pública de perfis" ON public.user_profiles FOR UPDATE USING (true);
+
+-- Remover políticas antigas se existirem e redefinir
+DROP POLICY IF EXISTS "Permitir leitura de perfis" ON public.user_profiles;
+DROP POLICY IF EXISTS "Permitir criação de perfis" ON public.user_profiles;
+DROP POLICY IF EXISTS "Permitir atualização do próprio perfil" ON public.user_profiles;
+DROP POLICY IF EXISTS "Permitir leitura pública de perfis" ON public.user_profiles;
+DROP POLICY IF EXISTS "Permitir criação pública de perfis" ON public.user_profiles;
+DROP POLICY IF EXISTS "Permitir atualização pública de perfis" ON public.user_profiles;
+
+CREATE POLICY "Permitir leitura de perfis" ON public.user_profiles FOR SELECT USING (true);
+CREATE POLICY "Permitir criação de perfis" ON public.user_profiles FOR INSERT WITH CHECK (true);
+CREATE POLICY "Permitir atualização do próprio perfil" ON public.user_profiles FOR UPDATE USING (auth.uid() = id);
 
 -- Trigger para atualizar updated_at automaticamente
 CREATE OR REPLACE FUNCTION public.set_updated_at()
@@ -91,6 +110,34 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
+DROP TRIGGER IF EXISTS trg_user_profiles_updated_at ON public.user_profiles;
 CREATE TRIGGER trg_user_profiles_updated_at
   BEFORE UPDATE ON public.user_profiles
   FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+
+-- Trigger para criar perfil automaticamente na tabela user_profiles ao registrar no Auth
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS TRIGGER AS $$
+BEGIN
+  INSERT INTO public.user_profiles (id, email, name, phone, xp, avatar_id)
+  VALUES (
+    NEW.id,
+    NEW.email,
+    COALESCE(NEW.raw_user_meta_data->>'name', 'Cliente RPG'),
+    NEW.raw_user_meta_data->>'phone',
+    0,
+    'warrior'
+  )
+  ON CONFLICT (id) DO UPDATE SET
+    email = EXCLUDED.email,
+    name = COALESCE(EXCLUDED.name, user_profiles.name),
+    phone = COALESCE(EXCLUDED.phone, user_profiles.phone);
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+
